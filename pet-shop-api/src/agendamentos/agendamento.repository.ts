@@ -89,8 +89,6 @@ export async function atualizarAgendamento(
       servicoId: dados.servicoId,
       profissionalId: dados.profissionalId,
 
-      // Se o agendamento foi alterado,
-      // o lembrete precisa poder ser enviado novamente.
       lembrete24hEnviadoEm: null,
       lembrete24hProcessandoEm: null,
       lembrete24hUltimoErro: null,
@@ -111,6 +109,16 @@ export async function atualizarStatusAgendamento(
     },
     data: {
       status,
+    },
+  });
+}
+
+export async function excluirAgendamento(
+  id: number,
+) {
+  return db.agendamento.delete({
+    where: {
+      id,
     },
   });
 }
@@ -139,7 +147,6 @@ export async function listarLembretes24hPendentes(
   return db.agendamento.findMany({
     where: {
       status: "AGENDADO",
-
       lembrete24hEnviadoEm: null,
       lembrete24hProcessandoEm: null,
 
@@ -176,14 +183,9 @@ export async function reservarLembrete24h(
     await db.agendamento.updateMany({
       where: {
         id: agendamentoId,
-
         status: "AGENDADO",
-
-        lembrete24hEnviadoEm:
-          null,
-
-        lembrete24hProcessandoEm:
-          null,
+        lembrete24hEnviadoEm: null,
+        lembrete24hProcessandoEm: null,
       },
 
       data: {
@@ -210,10 +212,7 @@ export async function concluirLembrete24hReservado(
     await db.agendamento.updateMany({
       where: {
         id: agendamentoId,
-
-        lembrete24hEnviadoEm:
-          null,
-
+        lembrete24hEnviadoEm: null,
         lembrete24hProcessandoEm:
           processandoEm,
       },
@@ -227,6 +226,29 @@ export async function concluirLembrete24hReservado(
 
         lembrete24hUltimoErro:
           null,
+      },
+    });
+
+  return resultado.count === 1;
+}
+
+export async function registrarErroLembrete24hReservado(
+  agendamentoId: number,
+  processandoEm: Date,
+  erro: string,
+) {
+  const resultado =
+    await db.agendamento.updateMany({
+      where: {
+        id: agendamentoId,
+        lembrete24hEnviadoEm: null,
+        lembrete24hProcessandoEm:
+          processandoEm,
+      },
+
+      data: {
+        lembrete24hUltimoErro:
+          erro,
       },
     });
 

@@ -26,9 +26,14 @@ type Usuario = {
   perfil: PerfilUsuario;
 };
 
-type AuthResponse = {
-  usuario: Usuario;
-};
+type AuthResponse =
+  | Usuario
+  | {
+      usuario: Usuario;
+    }
+  | {
+      user: Usuario;
+    };
 
 type StatusAgendamento =
   | "AGENDADO"
@@ -62,6 +67,20 @@ type Appointment = {
   };
 };
 
+function extrairUsuario(
+  data: AuthResponse,
+): Usuario {
+  if ("usuario" in data) {
+    return data.usuario;
+  }
+
+  if ("user" in data) {
+    return data.user;
+  }
+
+  return data;
+}
+
 export default function AppointmentsPage() {
   const navigate =
     useNavigate();
@@ -78,21 +97,28 @@ export default function AppointmentsPage() {
     setAgendamentos,
   ] = useState<Appointment[]>([]);
 
-  const [filtro, setFiltro] =
-    useState<FiltroAgendamento>(
-      "TODOS",
-    );
+  const [
+    filtro,
+    setFiltro,
+  ] = useState<FiltroAgendamento>(
+    "TODOS",
+  );
 
   const [
     carregando,
     setCarregando,
   ] = useState(true);
 
-  const [erro, setErro] =
-    useState("");
+  const [
+    erro,
+    setErro,
+  ] = useState("");
 
-  const podeEditar =
+  const podeGerenciar =
     perfil === "ATENDENTE" ||
+    perfil === "ADMINISTRADOR";
+
+  const podeExcluir =
     perfil === "ADMINISTRADOR";
 
   async function carregarAgendamentos() {
@@ -119,7 +145,8 @@ export default function AppointmentsPage() {
       ]);
 
       if (
-        authResponse.status === 401
+        authResponse.status ===
+        401
       ) {
         navigate(
           "/login",
@@ -128,17 +155,19 @@ export default function AppointmentsPage() {
         return;
       }
 
+      if (
+        !authResponse.ok
+      ) {
+        throw new Error(
+          "Não foi possível carregar o usuário",
+        );
+      }
+
       const authData =
         (await authResponse.json()) as AuthResponse;
 
       const agendamentosData =
         await agendamentosResponse.json();
-
-      if (!authResponse.ok) {
-        throw new Error(
-          "Não foi possível carregar o usuário",
-        );
-      }
 
       if (
         !agendamentosResponse.ok
@@ -149,8 +178,13 @@ export default function AppointmentsPage() {
         );
       }
 
+      const usuario =
+        extrairUsuario(
+          authData,
+        );
+
       setPerfil(
-        authData.usuario.perfil,
+        usuario.perfil,
       );
 
       setAgendamentos(
@@ -231,18 +265,32 @@ export default function AppointmentsPage() {
       [agendamentos],
     );
 
-  async function cancelarAgendamento(
-    id: number,
+  function atendimentoJaTerminou(
+    agendamento: Appointment,
   ) {
-    const confirmar =
-      window.confirm(
-        "Deseja realmente cancelar este agendamento?",
+    const inicio =
+      new Date(
+        agendamento.dataHora,
       );
 
-    if (!confirmar) {
-      return;
-    }
+    const fim =
+      new Date(
+        inicio.getTime() +
+          agendamento.servico.duracao *
+            60 *
+            1000,
+      );
 
+    return (
+      Date.now() >=
+      fim.getTime()
+    );
+  }
+
+  async function alterarStatus(
+    id: number,
+    status: StatusAgendamento,
+  ) {
     try {
       const response =
         await fetch(
@@ -260,8 +308,7 @@ export default function AppointmentsPage() {
 
             body:
               JSON.stringify({
-                status:
-                  "CANCELADO",
+                status,
               }),
           },
         );
@@ -272,13 +319,105 @@ export default function AppointmentsPage() {
       if (!response.ok) {
         setErro(
           data.message ??
-            "Não foi possível cancelar o agendamento",
+            "Não foi possível alterar o agendamento",
+        );
+
+        return false;
+      }
+
+      await carregarAgendamentos();
+
+      return true;
+    } catch {
+      setErro(
+        "Não foi possível conectar com a API",
+      );
+
+      return false;
+    }
+  }
+
+  async function cancelarAgendamento(
+    id: number,
+  ) {
+    const confirmar =
+      window.confirm(
+        "Deseja realmente cancelar este agendamento?",
+      );
+
+    if (!confirmar) {
+      return;
+    }
+
+    await alterarStatus(
+      id,
+      "CANCELADO",
+    );
+  }
+
+  async function concluirAgendamento(
+    id: number,
+  ) {
+    const confirmar =
+      window.confirm(
+        "Confirmar que este atendimento foi concluído?",
+      );
+
+    if (!confirmar) {
+      return;
+    }
+
+    await alterarStatus(
+      id,
+      "CONCLUIDO",
+    );
+  }
+
+  async function excluirAgendamento(
+    id: number,
+  ) {
+    const confirmar =
+      window.confirm(
+        "Deseja realmente excluir este agendamento? Esta ação não poderá ser desfeita.",
+      );
+
+    if (!confirmar) {
+      return;
+    }
+
+    try {
+      const response =
+        await fetch(
+          `/api/agendamentos/${id}`,
+          {
+            method: "DELETE",
+            credentials:
+              "include",
+          },
+        );
+
+      if (!response.ok) {
+        const data =
+          await response.json();
+
+        setErro(
+          data.message ??
+            "Não foi possível excluir o agendamento",
         );
 
         return;
       }
 
-      await carregarAgendamentos();
+      setAgendamentos(
+        (anteriores) =>
+          anteriores.filter(
+            (agendamento) =>
+              agendamento.id !==
+              id,
+          ),
+      );
+
+      setErro("");
     } catch {
       setErro(
         "Não foi possível conectar com a API",
@@ -379,9 +518,8 @@ export default function AppointmentsPage() {
             </h1>
 
             <p>
-              Acompanhe seus
-              serviços agendados,
-              concluídos e
+              Acompanhe seus serviços
+              agendados, concluídos e
               cancelados.
             </p>
           </div>
@@ -444,8 +582,8 @@ export default function AppointmentsPage() {
               </h2>
 
               <p>
-                Visualize todos os
-                seus agendamentos.
+                Visualize todos os seus
+                agendamentos.
               </p>
             </div>
 
@@ -531,9 +669,8 @@ export default function AppointmentsPage() {
               </h3>
 
               <p>
-                Não existem
-                agendamentos neste
-                filtro.
+                Não existem agendamentos
+                neste filtro.
               </p>
 
               <Link
@@ -548,172 +685,213 @@ export default function AppointmentsPage() {
               {agendamentosFiltrados.map(
                 (
                   agendamento,
-                ) => (
-                  <article
-                    key={
-                      agendamento.id
-                    }
-                    className="appointment-list-card"
-                  >
-                    <div className="appointment-list-date">
-                      <strong>
-                        {new Date(
-                          agendamento.dataHora,
-                        ).toLocaleDateString(
-                          "pt-BR",
-                          {
-                            day: "2-digit",
-                          },
-                        )}
-                      </strong>
+                ) => {
+                  const terminou =
+                    atendimentoJaTerminou(
+                      agendamento,
+                    );
 
-                      <span>
-                        {new Date(
-                          agendamento.dataHora,
-                        )
-                          .toLocaleDateString(
+                  return (
+                    <article
+                      key={
+                        agendamento.id
+                      }
+                      className="appointment-list-card"
+                    >
+                      <div className="appointment-list-date">
+                        <strong>
+                          {new Date(
+                            agendamento.dataHora,
+                          ).toLocaleDateString(
                             "pt-BR",
                             {
-                              month:
-                                "short",
+                              day: "2-digit",
                             },
+                          )}
+                        </strong>
+
+                        <span>
+                          {new Date(
+                            agendamento.dataHora,
                           )
-                          .replace(
-                            ".",
-                            "",
-                          )}
-                      </span>
-                    </div>
-
-                    <div className="appointment-list-main">
-                      <div className="appointment-list-heading">
-                        <div>
-                          <h3>
-                            {
-                              agendamento
-                                .pet.nome
-                            }
-                          </h3>
-
-                          <p>
-                            {
-                              agendamento
-                                .servico.nome
-                            }
-                          </p>
-                        </div>
-
-                        <span
-                          className={obterClasseStatus(
-                            agendamento.status,
-                          )}
-                        >
-                          {obterTextoStatus(
-                            agendamento.status,
-                          )}
+                            .toLocaleDateString(
+                              "pt-BR",
+                              {
+                                month:
+                                  "short",
+                              },
+                            )
+                            .replace(
+                              ".",
+                              "",
+                            )}
                         </span>
                       </div>
 
-                      <div className="appointment-list-details">
-                        <div>
-                          <span>
-                            Data
-                          </span>
+                      <div className="appointment-list-main">
+                        <div className="appointment-list-heading">
+                          <div>
+                            <h3>
+                              {
+                                agendamento
+                                  .pet
+                                  .nome
+                              }
+                            </h3>
 
-                          <strong>
-                            {formatarData(
-                              agendamento.dataHora,
+                            <p>
+                              {
+                                agendamento
+                                  .servico
+                                  .nome
+                              }
+                            </p>
+                          </div>
+
+                          <span
+                            className={obterClasseStatus(
+                              agendamento.status,
                             )}
-                          </strong>
-                        </div>
-
-                        <div>
-                          <span>
-                            Horário
-                          </span>
-
-                          <strong>
-                            {formatarHorario(
-                              agendamento.dataHora,
+                          >
+                            {obterTextoStatus(
+                              agendamento.status,
                             )}
-                          </strong>
-                        </div>
-
-                        <div>
-                          <span>
-                            Duração
                           </span>
-
-                          <strong>
-                            {
-                              agendamento
-                                .servico
-                                .duracao
-                            }{" "}
-                            min
-                          </strong>
                         </div>
 
-                        <div>
-                          <span>
-                            Profissional
-                          </span>
+                        <div className="appointment-list-details">
+                          <div>
+                            <span>
+                              Data
+                            </span>
 
-                          <strong>
-                            {
-                              agendamento
-                                .profissional
-                                .nome
-                            }
-                          </strong>
+                            <strong>
+                              {formatarData(
+                                agendamento.dataHora,
+                              )}
+                            </strong>
+                          </div>
+
+                          <div>
+                            <span>
+                              Horário
+                            </span>
+
+                            <strong>
+                              {formatarHorario(
+                                agendamento.dataHora,
+                              )}
+                            </strong>
+                          </div>
+
+                          <div>
+                            <span>
+                              Duração
+                            </span>
+
+                            <strong>
+                              {
+                                agendamento
+                                  .servico
+                                  .duracao
+                              }{" "}
+                              min
+                            </strong>
+                          </div>
+
+                          <div>
+                            <span>
+                              Profissional
+                            </span>
+
+                            <strong>
+                              {
+                                agendamento
+                                  .profissional
+                                  .nome
+                              }
+                            </strong>
+                          </div>
                         </div>
+
+                        {agendamento.observacoes && (
+                          <div className="appointment-observation">
+                            <span>
+                              Observações
+                            </span>
+
+                            <p>
+                              {
+                                agendamento
+                                  .observacoes
+                              }
+                            </p>
+                          </div>
+                        )}
                       </div>
 
-                      {agendamento.observacoes && (
-                        <div className="appointment-observation">
-                          <span>
-                            Observações
-                          </span>
+                      <div className="appointment-list-actions">
+                        {agendamento.status ===
+                          "AGENDADO" &&
+                          podeGerenciar &&
+                          !terminou && (
+                            <Link
+                              to={`/agendamentos/${agendamento.id}/editar`}
+                              className="appointment-cancel-button"
+                            >
+                              Editar
+                            </Link>
+                          )}
 
-                          <p>
-                            {
-                              agendamento
-                                .observacoes
-                            }
-                          </p>
-                        </div>
-                      )}
-                    </div>
+                        {agendamento.status ===
+                          "AGENDADO" &&
+                          podeGerenciar &&
+                          terminou && (
+                            <button
+                              type="button"
+                              className="appointment-cancel-button"
+                              onClick={() =>
+                                void concluirAgendamento(
+                                  agendamento.id,
+                                )
+                              }
+                            >
+                              Concluir
+                            </button>
+                          )}
 
-                    <div className="appointment-list-actions">
-                      {agendamento.status ===
-                        "AGENDADO" &&
-                        podeEditar && (
-                          <Link
-                            to={`/agendamentos/${agendamento.id}/editar`}
+                        {agendamento.status ===
+                          "AGENDADO" && (
+                            <button
+                              type="button"
+                              className="appointment-cancel-button"
+                              onClick={() =>
+                                void cancelarAgendamento(
+                                  agendamento.id,
+                                )
+                              }
+                            >
+                              Cancelar
+                            </button>
+                          )}
+
+                        {podeExcluir && (
+                          <button
+                            type="button"
                             className="appointment-cancel-button"
+                            onClick={() =>
+                              void excluirAgendamento(
+                                agendamento.id,
+                              )
+                            }
                           >
-                            Editar
-                          </Link>
+                            Excluir
+                          </button>
                         )}
-
-                      {agendamento.status ===
-                        "AGENDADO" && (
-                        <button
-                          type="button"
-                          className="appointment-cancel-button"
-                          onClick={() =>
-                            void cancelarAgendamento(
-                              agendamento.id,
-                            )
-                          }
-                        >
-                          Cancelar
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                ),
+                      </div>
+                    </article>
+                  );
+                },
               )}
             </div>
           )}

@@ -8,6 +8,7 @@ import {
   atualizarAgendamento,
   atualizarStatusAgendamento,
   criarAgendamento,
+  excluirAgendamento,
   listarAgendamentos,
   listarAgendamentosAtivosDoProfissional,
   listarAgendamentosPorCliente,
@@ -215,7 +216,9 @@ export async function buscarAgendamentoDoUsuario(
 export async function cadastrarAgendamento(
   dados: DadosAgendamento,
 ) {
-  validarAgendamento(dados);
+  validarAgendamento(
+    dados,
+  );
 
   await validarRelacionamentos(
     dados,
@@ -271,6 +274,15 @@ export async function editarAgendamento(
     );
   }
 
+  if (
+    agendamento.status !==
+    "AGENDADO"
+  ) {
+    throw new Error(
+      "Somente agendamentos ativos podem ser editados",
+    );
+  }
+
   validarAgendamento(
     dados,
   );
@@ -314,6 +326,30 @@ export async function editarAgendamentoDoUsuario(
   );
 }
 
+export async function excluirAgendamentoDoUsuario(
+  agendamentoId: number,
+) {
+  validarId(
+    agendamentoId,
+    "Agendamento",
+  );
+
+  const agendamento =
+    await obterAgendamentoPorId(
+      agendamentoId,
+    );
+
+  if (!agendamento) {
+    throw new Error(
+      "Agendamento não encontrado",
+    );
+  }
+
+  return excluirAgendamento(
+    agendamentoId,
+  );
+}
+
 export async function alterarStatusDoAgendamento(
   id: number,
   status: StatusAgendamento,
@@ -350,23 +386,73 @@ export async function alterarStatusDoAgendamentoDoUsuario(
   perfil: PerfilUsuario,
   status: StatusAgendamento,
 ) {
-  await validarAcessoAoAgendamento(
-    usuarioId,
-    perfil,
-    agendamentoId,
-  );
+  const agendamento =
+    await validarAcessoAoAgendamento(
+      usuarioId,
+      perfil,
+      agendamentoId,
+    );
 
   validarStatus(
     status,
   );
 
   if (
-    perfil === "CLIENTE" &&
-    status !== "CANCELADO"
+    agendamento.status !==
+    "AGENDADO"
   ) {
     throw new Error(
-      "Cliente só pode cancelar o próprio agendamento",
+      "Somente agendamentos ativos podem ter o status alterado",
     );
+  }
+
+  if (
+    status === "AGENDADO"
+  ) {
+    throw new Error(
+      "Não é permitido retornar o agendamento para AGENDADO",
+    );
+  }
+
+  if (
+    perfil === "CLIENTE"
+  ) {
+    if (
+      status !== "CANCELADO"
+    ) {
+      throw new Error(
+        "Cliente só pode cancelar o próprio agendamento",
+      );
+    }
+
+    return alterarStatusDoAgendamento(
+      agendamentoId,
+      status,
+    );
+  }
+
+  if (
+    status === "CONCLUIDO"
+  ) {
+    const inicio =
+      agendamento.dataHora;
+
+    const fim =
+      new Date(
+        inicio.getTime() +
+          agendamento.servico.duracao *
+            60 *
+            1000,
+      );
+
+    if (
+      new Date().getTime() <
+      fim.getTime()
+    ) {
+      throw new Error(
+        "O atendimento só pode ser concluído após o horário previsto de término",
+      );
+    }
   }
 
   return alterarStatusDoAgendamento(
@@ -499,8 +585,7 @@ async function validarConflitoHorario(
     const fimExistente =
       new Date(
         inicioExistente.getTime() +
-          agendamento.servico
-            .duracao *
+          agendamento.servico.duracao *
             60 *
             1000,
       );
@@ -569,7 +654,9 @@ function validarDataAgendamento(
   }
 
   const limiteMaximo =
-    new Date(agora);
+    new Date(
+      agora,
+    );
 
   limiteMaximo.setFullYear(
     limiteMaximo.getFullYear() +

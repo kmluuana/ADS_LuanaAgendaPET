@@ -1,8 +1,8 @@
-
 import {
   listarLembretes24hPendentes,
   reservarLembrete24h,
   concluirLembrete24hReservado,
+  registrarErroLembrete24hReservado,
 } from "../agendamentos/agendamento.repository";
 
 import {
@@ -10,61 +10,90 @@ import {
 } from "./zapi.client";
 
 const HORAS_ATE_LEMBRETE = 24;
-const JANELA_MINUTOS = 15;
+const JANELA_MINUTOS = 60;
 
-function adicionarHoras(data: Date, horas: number): Date {
+function adicionarHoras(
+  data: Date,
+  horas: number,
+): Date {
   return new Date(
-    data.getTime() + horas * 60 * 60 * 1000,
+    data.getTime() +
+      horas * 60 * 60 * 1000,
   );
 }
 
-function adicionarMinutos(data: Date, minutos: number): Date {
+function adicionarMinutos(
+  data: Date,
+  minutos: number,
+): Date {
   return new Date(
-    data.getTime() + minutos * 60 * 1000,
+    data.getTime() +
+      minutos * 60 * 1000,
   );
 }
 
-function formatarData(dataHora: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    timeZone: "America/Sao_Paulo",
-  }).format(dataHora);
+function formatarData(
+  dataHora: Date,
+): string {
+  return new Intl.DateTimeFormat(
+    "pt-BR",
+    {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      timeZone:
+        "America/Sao_Paulo",
+    },
+  ).format(dataHora);
 }
 
-function formatarHorario(dataHora: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "America/Sao_Paulo",
-  }).format(dataHora);
+function formatarHorario(
+  dataHora: Date,
+): string {
+  return new Intl.DateTimeFormat(
+    "pt-BR",
+    {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone:
+        "America/Sao_Paulo",
+    },
+  ).format(dataHora);
 }
 
 export async function buscarLembretes24hPendentes() {
-  const agora = new Date();
+  const agora =
+    new Date();
 
-  const daqui24h = adicionarHoras(
-    agora,
-    HORAS_ATE_LEMBRETE,
+  const daqui24h =
+    adicionarHoras(
+      agora,
+      HORAS_ATE_LEMBRETE,
+    );
+
+  const inicio =
+    adicionarMinutos(
+      daqui24h,
+      -JANELA_MINUTOS,
+    );
+
+  const fim =
+    adicionarMinutos(
+      daqui24h,
+      JANELA_MINUTOS,
+    );
+
+  return listarLembretes24hPendentes(
+    inicio,
+    fim,
   );
-
-  const inicio = adicionarMinutos(
-    daqui24h,
-    -JANELA_MINUTOS,
-  );
-
-  const fim = adicionarMinutos(
-    daqui24h,
-    JANELA_MINUTOS,
-  );
-
-  return listarLembretes24hPendentes(inicio, fim);
 }
 
 function montarMensagem(
   agendamento: Awaited<
-    ReturnType<typeof buscarLembretes24hPendentes>
+    ReturnType<
+      typeof buscarLembretes24hPendentes
+    >
   >[number],
 ): string {
   return [
@@ -72,8 +101,12 @@ function montarMensagem(
     "",
     `Lembrando que ${agendamento.pet.nome} possui um agendamento amanhã.`,
     "",
-    `Data: ${formatarData(agendamento.dataHora)}`,
-    `Horário: ${formatarHorario(agendamento.dataHora)}`,
+    `Data: ${formatarData(
+      agendamento.dataHora,
+    )}`,
+    `Horário: ${formatarHorario(
+      agendamento.dataHora,
+    )}`,
     `Serviço: ${agendamento.servico.nome}`,
     `Profissional: ${agendamento.profissional.nome}`,
     "",
@@ -89,29 +122,38 @@ export async function processarLembretes24h() {
   let erros = 0;
   let ignorados = 0;
 
-  for (const agendamento of agendamentos) {
-    let reservadoEm: Date | null = null;
+  for (
+    const agendamento
+    of agendamentos
+  ) {
+    let reservadoEm:
+      | Date
+      | null = null;
 
     try {
-      // Reserva atômica no PostgreSQL
-      reservadoEm = await reservarLembrete24h(
-        agendamento.id,
-      );
+      reservadoEm =
+        await reservarLembrete24h(
+          agendamento.id,
+        );
 
       if (!reservadoEm) {
         ignorados++;
         continue;
       }
 
-      const mensagem = montarMensagem(agendamento);
+      const mensagem =
+        montarMensagem(
+          agendamento,
+        );
 
-      // Envia mensagem pelo WhatsApp
       await enviarMensagemWhatsApp({
-        telefone: agendamento.pet.cliente.telefone,
+        telefone:
+          agendamento.pet
+            .cliente.telefone,
+
         mensagem,
       });
 
-      // Confirma o envio no banco
       const concluido =
         await concluirLembrete24hReservado(
           agendamento.id,
@@ -142,18 +184,39 @@ export async function processarLembretes24h() {
         mensagemErro,
       );
 
-      // Mantém a reserva quando existe incerteza
-      // sobre o envio, evitando repetição automática.
       if (reservadoEm) {
+        try {
+          const registrado =
+            await registrarErroLembrete24hReservado(
+              agendamento.id,
+              reservadoEm,
+              mensagemErro,
+            );
+
+          if (!registrado) {
+            console.error(
+              `[LEMBRETE 24H] Não foi possível registrar o erro do agendamento ${agendamento.id}`,
+            );
+          }
+        } catch (
+          erroRegistro
+        ) {
+          console.error(
+            `[LEMBRETE 24H] Erro ao registrar falha do agendamento ${agendamento.id}:`,
+            erroRegistro,
+          );
+        }
+
         console.error(
-          `[LEMBRETE 24H] Agendamento ${agendamento.id} requer verificação antes de liberar a reserva.`,
+          `[LEMBRETE 24H] Agendamento ${agendamento.id} bloqueado para evitar envio duplicado e requer verificação.`,
         );
       }
     }
   }
 
   return {
-    encontrados: agendamentos.length,
+    encontrados:
+      agendamentos.length,
     enviados,
     erros,
     ignorados,

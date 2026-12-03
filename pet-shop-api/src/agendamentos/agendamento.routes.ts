@@ -10,6 +10,7 @@ import {
   buscarAgendamentoDoUsuario,
   cadastrarAgendamentoDoUsuario,
   editarAgendamentoDoUsuario,
+  excluirAgendamentoDoUsuario,
   listarAgendamentosDoUsuario,
 } from "./agendamento.service";
 
@@ -332,6 +333,56 @@ router.patch(
         .json({
           message:
             "Erro interno ao alterar status do agendamento",
+        });
+    }
+  },
+);
+
+router.delete(
+  "/:id",
+  exigirAutenticacao,
+  exigirPerfil(
+    "ADMINISTRADOR",
+  ),
+  async (request, response) => {
+    try {
+      const agendamentoId =
+        Number(
+          request.params.id,
+        );
+
+      await excluirAgendamentoDoUsuario(
+        agendamentoId,
+      );
+
+      response
+        .status(204)
+        .send();
+    } catch (error) {
+      if (
+        error instanceof Error
+      ) {
+        const status =
+          error.message ===
+          "Agendamento não encontrado"
+            ? 404
+            : 400;
+
+        response
+          .status(status)
+          .json({
+            message:
+              error.message,
+          });
+
+        return;
+      }
+
+      response
+        .status(500)
+        .json({
+          message:
+            "Erro interno ao excluir agendamento",
         });
     }
   },
