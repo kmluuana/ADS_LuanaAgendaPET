@@ -8,15 +8,30 @@ import {
   useNavigate,
 } from "react-router";
 
+import {
+  CalendarCheck,
+  CalendarDays,
+  CalendarPlus,
+  CircleCheckBig,
+  Clock3,
+  PawPrint,
+  XCircle,
+} from "lucide-react";
+
 import Sidebar from "../components/Sidebar";
 
 import "./DashboardPage.css";
+
+type PerfilUsuario =
+  | "CLIENTE"
+  | "ATENDENTE"
+  | "ADMINISTRADOR";
 
 type Usuario = {
   id: number;
   nome: string;
   email: string;
-  perfil: string;
+  perfil: PerfilUsuario;
   clienteId?: number | null;
 };
 
@@ -43,10 +58,15 @@ type Profissional = {
   nome: string;
 };
 
+type StatusAgendamento =
+  | "AGENDADO"
+  | "CONCLUIDO"
+  | "CANCELADO";
+
 type Agendamento = {
   id: number;
   dataHora: string;
-  status: string;
+  status: StatusAgendamento;
 
   pet: Pet;
   servico: Servico;
@@ -78,7 +98,7 @@ function obterIniciais(
     nome?.trim();
 
   if (!nomeLimpo) {
-    return "AP";
+    return "MP";
   }
 
   const partes =
@@ -143,6 +163,20 @@ function formatarHorario(
   );
 }
 
+function mesmaDataLocal(
+  primeiraData: Date,
+  segundaData: Date,
+) {
+  return (
+    primeiraData.getFullYear() ===
+      segundaData.getFullYear() &&
+    primeiraData.getMonth() ===
+      segundaData.getMonth() &&
+    primeiraData.getDate() ===
+      segundaData.getDate()
+  );
+}
+
 export default function DashboardPage() {
   const navigate =
     useNavigate();
@@ -154,8 +188,10 @@ export default function DashboardPage() {
     null,
   );
 
-  const [pets, setPets] =
-    useState<Pet[]>([]);
+  const [
+    pets,
+    setPets,
+  ] = useState<Pet[]>([]);
 
   const [
     agendamentos,
@@ -169,8 +205,10 @@ export default function DashboardPage() {
     setCarregando,
   ] = useState(true);
 
-  const [erro, setErro] =
-    useState("");
+  const [
+    erro,
+    setErro,
+  ] = useState("");
 
   useEffect(() => {
     async function carregarDashboard() {
@@ -208,17 +246,12 @@ export default function DashboardPage() {
           ),
         ]);
 
-        if (
-          !usuarioResponse.ok
-        ) {
+        if (!usuarioResponse.ok) {
           if (
             usuarioResponse.status ===
             401
           ) {
-            navigate(
-              "/login",
-            );
-
+            navigate("/login");
             return;
           }
 
@@ -230,9 +263,7 @@ export default function DashboardPage() {
           );
         }
 
-        if (
-          !petsResponse.ok
-        ) {
+        if (!petsResponse.ok) {
           throw new Error(
             await obterMensagemErro(
               petsResponse,
@@ -292,6 +323,15 @@ export default function DashboardPage() {
     void carregarDashboard();
   }, [navigate]);
 
+  const agora =
+    new Date();
+
+  const perfilOperacional =
+    usuario?.perfil ===
+      "ATENDENTE" ||
+    usuario?.perfil ===
+      "ADMINISTRADOR";
+
   const petsAtivos =
     pets.filter(
       (pet) => pet.ativo,
@@ -304,10 +344,39 @@ export default function DashboardPage() {
         "AGENDADO",
     );
 
-  const agora =
-    new Date();
+  const agendamentosHoje =
+    agendamentos.filter(
+      (agendamento) =>
+        mesmaDataLocal(
+          new Date(
+            agendamento.dataHora,
+          ),
+          agora,
+        ),
+    );
 
-  const proximoAgendamento =
+  const pendentesHoje =
+    agendamentosHoje.filter(
+      (agendamento) =>
+        agendamento.status ===
+        "AGENDADO",
+    );
+
+  const concluidosHoje =
+    agendamentosHoje.filter(
+      (agendamento) =>
+        agendamento.status ===
+        "CONCLUIDO",
+    );
+
+  const canceladosHoje =
+    agendamentosHoje.filter(
+      (agendamento) =>
+        agendamento.status ===
+        "CANCELADO",
+    );
+
+  const proximosAgendamentos =
     agendamentosAtivos
       .filter(
         (agendamento) =>
@@ -324,7 +393,33 @@ export default function DashboardPage() {
           new Date(
             b.dataHora,
           ).getTime(),
-      )[0] ?? null;
+      );
+
+  const agendamentosExibidos =
+    perfilOperacional
+      ? proximosAgendamentos.slice(
+          0,
+          5,
+        )
+      : proximosAgendamentos.slice(
+          0,
+          1,
+        );
+
+  const tituloAgenda =
+    perfilOperacional
+      ? "Próximos atendimentos"
+      : "Próximo agendamento";
+
+  const tituloBanner =
+    perfilOperacional
+      ? "Registre um novo atendimento"
+      : "Agende o próximo serviço do seu pet";
+
+  const descricaoBanner =
+    perfilOperacional
+      ? "Escolha o pet, serviço, profissional, data e horário."
+      : "Escolha seu pet, serviço, profissional, data e horário.";
 
   if (carregando) {
     return (
@@ -368,9 +463,9 @@ export default function DashboardPage() {
             </h1>
 
             <p>
-              Acompanhe seus pets
-              e próximos
-              agendamentos.
+              {perfilOperacional
+                ? "Acompanhe os atendimentos e a operação do pet shop."
+                : "Acompanhe seus pets e próximos agendamentos."}
             </p>
           </div>
 
@@ -378,15 +473,11 @@ export default function DashboardPage() {
             <div className="dashboard-user">
               <div className="user-info">
                 <strong>
-                  {
-                    usuario.nome
-                  }
+                  {usuario.nome}
                 </strong>
 
                 <span>
-                  {
-                    usuario.email
-                  }
+                  {usuario.email}
                 </span>
               </div>
 
@@ -411,7 +502,10 @@ export default function DashboardPage() {
         >
           <div className="schedule-hero-main">
             <div className="schedule-hero-icon">
-              +
+              <CalendarPlus
+                size={26}
+                strokeWidth={2}
+              />
             </div>
 
             <div>
@@ -420,15 +514,11 @@ export default function DashboardPage() {
               </span>
 
               <h2>
-                Agende o próximo
-                serviço do seu pet
+                {tituloBanner}
               </h2>
 
               <p>
-                Escolha seu pet,
-                serviço,
-                profissional,
-                data e horário.
+                {descricaoBanner}
               </p>
             </div>
           </div>
@@ -444,57 +534,179 @@ export default function DashboardPage() {
           </div>
         </Link>
 
-        <div className="dashboard-stats">
-          <Link
-            to="/pets"
-            className="stat-card"
-          >
-            <div className="stat-card-top">
-              <span className="stat-label">
-                Pets ativos
-              </span>
+        {perfilOperacional ? (
+          <div className="dashboard-stats">
+            <Link
+              to="/agendamentos"
+              className="stat-card"
+            >
+              <div className="stat-card-top">
+                <span className="stat-label">
+                  Agendamentos hoje
+                </span>
 
-              <div className="stat-icon">
-                P
+                <div className="stat-icon">
+                  <CalendarDays
+                    size={18}
+                    strokeWidth={2}
+                  />
+                </div>
               </div>
-            </div>
 
-            <strong className="stat-value">
-              {
-                petsAtivos.length
-              }
-            </strong>
+              <strong className="stat-value">
+                {
+                  agendamentosHoje.length
+                }
+              </strong>
 
-            <span className="stat-footer">
-              Ver meus pets
-            </span>
-          </Link>
-
-          <Link
-            to="/agendamentos"
-            className="stat-card"
-          >
-            <div className="stat-card-top">
-              <span className="stat-label">
-                Agendamentos
+              <span className="stat-footer">
+                Total previsto para hoje
               </span>
+            </Link>
 
-              <div className="stat-icon">
-                A
+            <Link
+              to="/agendamentos"
+              className="stat-card"
+            >
+              <div className="stat-card-top">
+                <span className="stat-label">
+                  Pendentes hoje
+                </span>
+
+                <div className="stat-icon">
+                  <Clock3
+                    size={18}
+                    strokeWidth={2}
+                  />
+                </div>
               </div>
-            </div>
 
-            <strong className="stat-value">
-              {
-                agendamentosAtivos.length
-              }
-            </strong>
+              <strong className="stat-value">
+                {
+                  pendentesHoje.length
+                }
+              </strong>
 
-            <span className="stat-footer">
-              Agendamentos ativos
-            </span>
-          </Link>
-        </div>
+              <span className="stat-footer">
+                Ainda não concluídos
+              </span>
+            </Link>
+
+            <Link
+              to="/agendamentos"
+              className="stat-card"
+            >
+              <div className="stat-card-top">
+                <span className="stat-label">
+                  Concluídos hoje
+                </span>
+
+                <div className="stat-icon">
+                  <CircleCheckBig
+                    size={18}
+                    strokeWidth={2}
+                  />
+                </div>
+              </div>
+
+              <strong className="stat-value">
+                {
+                  concluidosHoje.length
+                }
+              </strong>
+
+              <span className="stat-footer">
+                Atendimentos finalizados
+              </span>
+            </Link>
+
+            <Link
+              to="/agendamentos"
+              className="stat-card"
+            >
+              <div className="stat-card-top">
+                <span className="stat-label">
+                  Cancelados hoje
+                </span>
+
+                <div className="stat-icon">
+                  <XCircle
+                    size={18}
+                    strokeWidth={2}
+                  />
+                </div>
+              </div>
+
+              <strong className="stat-value">
+                {
+                  canceladosHoje.length
+                }
+              </strong>
+
+              <span className="stat-footer">
+                Atendimentos cancelados
+              </span>
+            </Link>
+          </div>
+        ) : (
+          <div className="dashboard-stats">
+            <Link
+              to="/pets"
+              className="stat-card"
+            >
+              <div className="stat-card-top">
+                <span className="stat-label">
+                  Pets ativos
+                </span>
+
+                <div className="stat-icon">
+                  <PawPrint
+                    size={18}
+                    strokeWidth={2}
+                  />
+                </div>
+              </div>
+
+              <strong className="stat-value">
+                {
+                  petsAtivos.length
+                }
+              </strong>
+
+              <span className="stat-footer">
+                Ver meus pets
+              </span>
+            </Link>
+
+            <Link
+              to="/agendamentos"
+              className="stat-card"
+            >
+              <div className="stat-card-top">
+                <span className="stat-label">
+                  Agendamentos
+                </span>
+
+                <div className="stat-icon">
+                  <CalendarCheck
+                    size={18}
+                    strokeWidth={2}
+                  />
+                </div>
+              </div>
+
+              <strong className="stat-value">
+                {
+                  agendamentosAtivos.length
+                }
+              </strong>
+
+              <span className="stat-footer">
+                Agendamentos ativos
+              </span>
+            </Link>
+          </div>
+        )}
 
         <div className="dashboard-grid">
           <section className="dashboard-panel">
@@ -505,7 +717,7 @@ export default function DashboardPage() {
                 </span>
 
                 <h2>
-                  Próximo agendamento
+                  {tituloAgenda}
                 </h2>
               </div>
 
@@ -517,65 +729,81 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            {proximoAgendamento ? (
-              <div className="appointment-card">
-                <div className="appointment-date">
-                  <strong>
-                    {formatarDia(
-                      proximoAgendamento.dataHora,
-                    )}
-                  </strong>
-
-                  <span>
-                    {formatarMes(
-                      proximoAgendamento.dataHora,
-                    )}
-                  </span>
-                </div>
-
-                <div className="appointment-info">
-                  <div className="appointment-title">
-                    <div>
-                      <h3>
-                        {
-                          proximoAgendamento
-                            .pet.nome
-                        }
-                      </h3>
-
-                      <p>
-                        {
-                          proximoAgendamento
-                            .servico.nome
-                        }
-                      </p>
-                    </div>
-
-                    <span className="status-badge">
-                      Agendado
-                    </span>
-                  </div>
-
-                  <div className="appointment-details">
-                    <span>
-                      {formatarHorario(
-                        proximoAgendamento.dataHora,
-                      )}
-                    </span>
-
-                    <span>
-                      {
-                        proximoAgendamento
-                          .profissional.nome
+            {agendamentosExibidos.length >
+            0 ? (
+              <div className="appointment-list">
+                {agendamentosExibidos.map(
+                  (agendamento) => (
+                    <div
+                      className="appointment-card"
+                      key={
+                        agendamento.id
                       }
-                    </span>
-                  </div>
-                </div>
+                    >
+                      <div className="appointment-date">
+                        <strong>
+                          {formatarDia(
+                            agendamento.dataHora,
+                          )}
+                        </strong>
+
+                        <span>
+                          {formatarMes(
+                            agendamento.dataHora,
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="appointment-info">
+                        <div className="appointment-title">
+                          <div>
+                            <h3>
+                              {
+                                agendamento
+                                  .pet.nome
+                              }
+                            </h3>
+
+                            <p>
+                              {
+                                agendamento
+                                  .servico
+                                  .nome
+                              }
+                            </p>
+                          </div>
+
+                          <span className="status-badge">
+                            Agendado
+                          </span>
+                        </div>
+
+                        <div className="appointment-details">
+                          <span>
+                            {formatarHorario(
+                              agendamento.dataHora,
+                            )}
+                          </span>
+
+                          <span>
+                            {
+                              agendamento
+                                .profissional
+                                .nome
+                            }
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ),
+                )}
               </div>
             ) : (
               <div className="empty-state">
                 <div className="empty-state-icon">
-                  +
+                  <CalendarPlus
+                    size={22}
+                  />
                 </div>
 
                 <h3>

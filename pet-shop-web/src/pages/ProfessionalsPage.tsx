@@ -11,6 +11,15 @@ import {
   useNavigate,
 } from "react-router";
 
+import {
+  Pencil,
+  Plus,
+  UserRound,
+  UserRoundCheck,
+  UserRoundX,
+  X,
+} from "lucide-react";
+
 import Sidebar from "../components/Sidebar";
 
 import "./DashboardPage.css";
@@ -160,8 +169,10 @@ export default function ProfessionalsPage() {
     setMostrarFormulario,
   ] = useState(false);
 
-  const [erro, setErro] =
-    useState("");
+  const [
+    erro,
+    setErro,
+  ] = useState("");
 
   const podeEditar =
     perfil === "ADMINISTRADOR";
@@ -658,6 +669,20 @@ export default function ProfessionalsPage() {
       return;
     }
 
+    const acao =
+      profissional.ativo
+        ? "inativar"
+        : "ativar";
+
+    const confirmar =
+      window.confirm(
+        `Deseja realmente ${acao} ${profissional.nome}?`,
+      );
+
+    if (!confirmar) {
+      return;
+    }
+
     setErro("");
 
     try {
@@ -732,7 +757,12 @@ export default function ProfessionalsPage() {
                 abrirNovoProfissional
               }
             >
-              + Novo profissional
+              <Plus
+                size={18}
+                strokeWidth={2}
+              />
+
+              Novo profissional
             </button>
           )}
         </header>
@@ -768,6 +798,11 @@ export default function ProfessionalsPage() {
                     fecharFormulario
                   }
                 >
+                  <X
+                    size={16}
+                    strokeWidth={2}
+                  />
+
                   Fechar
                 </button>
               </div>
@@ -863,10 +898,8 @@ export default function ProfessionalsPage() {
                   </h3>
 
                   <p>
-                    Selecione os
-                    serviços que
-                    poderão ser
-                    agendados com
+                    Selecione os serviços que
+                    poderão ser agendados com
                     este profissional.
                   </p>
 
@@ -956,7 +989,9 @@ export default function ProfessionalsPage() {
               {
                 profissionais.length
               }{" "}
-              profissionais
+              {profissionais.length === 1
+                ? "profissional"
+                : "profissionais"}
             </span>
           </div>
 
@@ -992,9 +1027,10 @@ export default function ProfessionalsPage() {
                   >
                     <div className="professional-main-info">
                       <div className="professional-avatar">
-                        {profissional.nome
-                          .charAt(0)
-                          .toUpperCase()}
+                        <UserRound
+                          size={20}
+                          strokeWidth={2}
+                        />
                       </div>
 
                       <div>
@@ -1043,6 +1079,11 @@ export default function ProfessionalsPage() {
                             )
                           }
                         >
+                          <Pencil
+                            size={14}
+                            strokeWidth={2}
+                          />
+
                           Editar
                         </button>
 
@@ -1059,6 +1100,18 @@ export default function ProfessionalsPage() {
                             )
                           }
                         >
+                          {profissional.ativo ? (
+                            <UserRoundX
+                              size={14}
+                              strokeWidth={2}
+                            />
+                          ) : (
+                            <UserRoundCheck
+                              size={14}
+                              strokeWidth={2}
+                            />
+                          )}
+
                           {profissional.ativo
                             ? "Inativar"
                             : "Ativar"}

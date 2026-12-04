@@ -6,12 +6,40 @@ import {
 
 import {
   Link,
+  useNavigate,
 } from "react-router";
+
+import {
+  PawPrint,
+  Plus,
+} from "lucide-react";
 
 import Sidebar from "../components/Sidebar";
 
 import "./DashboardPage.css";
 import "./PetsPage.css";
+
+type PerfilUsuario =
+  | "CLIENTE"
+  | "ATENDENTE"
+  | "ADMINISTRADOR";
+
+type Usuario = {
+  id: number;
+  nome: string;
+  email: string;
+  perfil: PerfilUsuario;
+  clienteId?: number | null;
+};
+
+type AuthResponse = {
+  usuario: Usuario;
+};
+
+type Cliente = {
+  id: number;
+  nome: string;
+};
 
 type Pet = {
   id: number;
@@ -19,6 +47,8 @@ type Pet = {
   especie: string;
   raca?: string | null;
   ativo: boolean;
+  clienteId: number;
+  cliente?: Cliente;
 };
 
 type FiltroPet =
@@ -27,26 +57,127 @@ type FiltroPet =
   | "INATIVOS";
 
 export default function PetsPage() {
-  const [pets, setPets] =
-    useState<Pet[]>([]);
+  const navigate =
+    useNavigate();
 
-  const [filtro, setFiltro] =
-    useState<FiltroPet>("TODOS");
+  const [
+    perfil,
+    setPerfil,
+  ] = useState<PerfilUsuario | null>(
+    null,
+  );
 
-  const [carregando, setCarregando] =
-    useState(true);
+  const [
+    pets,
+    setPets,
+  ] = useState<Pet[]>([]);
 
-  const [erro, setErro] =
-    useState("");
+  const [
+    filtro,
+    setFiltro,
+  ] = useState<FiltroPet>(
+    "TODOS",
+  );
+
+  const [
+    carregando,
+    setCarregando,
+  ] = useState(true);
+
+  const [
+    erro,
+    setErro,
+  ] = useState("");
+
+  async function carregarDados() {
+    try {
+      const [
+        authResponse,
+        petsResponse,
+      ] = await Promise.all([
+        fetch(
+          "/api/auth/me",
+          {
+            credentials:
+              "include",
+          },
+        ),
+
+        fetch(
+          "/api/pets",
+          {
+            credentials:
+              "include",
+          },
+        ),
+      ]);
+
+      if (
+        authResponse.status ===
+        401
+      ) {
+        navigate(
+          "/login",
+        );
+
+        return;
+      }
+
+      if (!authResponse.ok) {
+        throw new Error(
+          "Não foi possível carregar o usuário",
+        );
+      }
+
+      const authData =
+        (await authResponse.json()) as AuthResponse;
+
+      const petsData =
+        await petsResponse.json();
+
+      if (!petsResponse.ok) {
+        throw new Error(
+          petsData.message ??
+            "Não foi possível carregar os pets",
+        );
+      }
+
+      setPerfil(
+        authData.usuario.perfil,
+      );
+
+      setPets(
+        petsData,
+      );
+
+      setErro("");
+    } catch (error) {
+      if (
+        error instanceof Error
+      ) {
+        setErro(
+          error.message,
+        );
+      } else {
+        setErro(
+          "Não foi possível conectar com a API",
+        );
+      }
+    } finally {
+      setCarregando(false);
+    }
+  }
 
   async function carregarPets() {
     try {
-      const response = await fetch(
-        "/api/pets",
-        {
-          credentials: "include",
-        },
-      );
+      const response =
+        await fetch(
+          "/api/pets",
+          {
+            credentials:
+              "include",
+          },
+        );
 
       const data =
         await response.json();
@@ -58,45 +189,91 @@ export default function PetsPage() {
         );
       }
 
-      setPets(data);
+      setPets(
+        data,
+      );
+
       setErro("");
     } catch (error) {
-      if (error instanceof Error) {
-        setErro(error.message);
+      if (
+        error instanceof Error
+      ) {
+        setErro(
+          error.message,
+        );
       }
-    } finally {
-      setCarregando(false);
     }
   }
 
   useEffect(() => {
-    void carregarPets();
+    void carregarDados();
   }, []);
 
-  const petsFiltrados = useMemo(
-    () =>
-      pets.filter((pet) => {
-        if (filtro === "ATIVOS") {
-          return pet.ativo;
-        }
+  const petsFiltrados =
+    useMemo(
+      () =>
+        pets.filter(
+          (pet) => {
+            if (
+              filtro ===
+              "ATIVOS"
+            ) {
+              return pet.ativo;
+            }
 
-        if (filtro === "INATIVOS") {
-          return !pet.ativo;
-        }
+            if (
+              filtro ===
+              "INATIVOS"
+            ) {
+              return !pet.ativo;
+            }
 
-        return true;
-      }),
-    [pets, filtro],
-  );
+            return true;
+          },
+        ),
+      [
+        pets,
+        filtro,
+      ],
+    );
 
   const quantidadeAtivos =
     useMemo(
       () =>
         pets.filter(
-          (pet) => pet.ativo,
+          (pet) =>
+            pet.ativo,
         ).length,
       [pets],
     );
+
+  const ehCliente =
+    perfil === "CLIENTE";
+
+  const tituloPagina =
+    ehCliente
+      ? "Meus Pets"
+      : "Pets";
+
+  const eyebrowPagina =
+    ehCliente
+      ? "Seus companheiros"
+      : "Cadastro de pets";
+
+  const descricaoPagina =
+    ehCliente
+      ? "Gerencie os pets vinculados à sua conta."
+      : "Visualize e gerencie os pets cadastrados no sistema.";
+
+  const descricaoLista =
+    ehCliente
+      ? "Visualize e gerencie seus animais cadastrados."
+      : "Visualize e gerencie os animais cadastrados.";
+
+  const descricaoVazio =
+    ehCliente
+      ? "Você ainda não possui pets neste filtro."
+      : "Nenhum pet foi encontrado neste filtro.";
 
   async function alterarStatus(
     pet: Pet,
@@ -116,22 +293,27 @@ export default function PetsPage() {
     }
 
     try {
-      const response = await fetch(
-        `/api/pets/${pet.id}/ativo`,
-        {
-          method: "PATCH",
-          credentials: "include",
+      const response =
+        await fetch(
+          `/api/pets/${pet.id}/ativo`,
+          {
+            method:
+              "PATCH",
+            credentials:
+              "include",
 
-          headers: {
-            "Content-Type":
-              "application/json",
+            headers: {
+              "Content-Type":
+                "application/json",
+            },
+
+            body:
+              JSON.stringify({
+                ativo:
+                  !pet.ativo,
+              }),
           },
-
-          body: JSON.stringify({
-            ativo: !pet.ativo,
-          }),
-        },
-      );
+        );
 
       const data =
         await response.json();
@@ -181,16 +363,15 @@ export default function PetsPage() {
         <header className="pets-header">
           <div>
             <span className="dashboard-eyebrow">
-              Seus companheiros
+              {eyebrowPagina}
             </span>
 
             <h1>
-              Meus Pets
+              {tituloPagina}
             </h1>
 
             <p>
-              Gerencie os pets vinculados
-              à sua conta.
+              {descricaoPagina}
             </p>
           </div>
 
@@ -198,9 +379,10 @@ export default function PetsPage() {
             to="/pets/novo"
             className="pets-primary-button"
           >
-            <span>
-              +
-            </span>
+            <Plus
+              size={18}
+              strokeWidth={2}
+            />
 
             Novo pet
           </Link>
@@ -229,7 +411,9 @@ export default function PetsPage() {
             </span>
 
             <strong>
-              {quantidadeAtivos}
+              {
+                quantidadeAtivos
+              }
             </strong>
           </div>
 
@@ -253,8 +437,7 @@ export default function PetsPage() {
               </h2>
 
               <p>
-                Visualize e gerencie
-                seus animais cadastrados.
+                {descricaoLista}
               </p>
             </div>
 
@@ -262,12 +445,15 @@ export default function PetsPage() {
               <button
                 type="button"
                 className={
-                  filtro === "TODOS"
+                  filtro ===
+                  "TODOS"
                     ? "pet-filter active"
                     : "pet-filter"
                 }
                 onClick={() =>
-                  setFiltro("TODOS")
+                  setFiltro(
+                    "TODOS",
+                  )
                 }
               >
                 Todos
@@ -276,12 +462,15 @@ export default function PetsPage() {
               <button
                 type="button"
                 className={
-                  filtro === "ATIVOS"
+                  filtro ===
+                  "ATIVOS"
                     ? "pet-filter active"
                     : "pet-filter"
                 }
                 onClick={() =>
-                  setFiltro("ATIVOS")
+                  setFiltro(
+                    "ATIVOS",
+                  )
                 }
               >
                 Ativos
@@ -310,22 +499,30 @@ export default function PetsPage() {
           0 ? (
             <div className="pets-empty">
               <div className="pets-empty-icon">
-                P
+                <PawPrint
+                  size={24}
+                  strokeWidth={2}
+                />
               </div>
 
               <h3>
-                Nenhum pet encontrado
+                Nenhum pet
+                encontrado
               </h3>
 
               <p>
-                Você ainda não possui
-                pets neste filtro.
+                {descricaoVazio}
               </p>
 
               <Link
                 to="/pets/novo"
                 className="pets-primary-button"
               >
+                <Plus
+                  size={18}
+                  strokeWidth={2}
+                />
+
                 Cadastrar pet
               </Link>
             </div>
@@ -361,6 +558,19 @@ export default function PetsPage() {
                       <h3>
                         {pet.nome}
                       </h3>
+
+                      {!ehCliente && (
+                        <div className="pet-card-tutor">
+                          <span>
+                            Tutor
+                          </span>
+
+                          <strong>
+                            {pet.cliente?.nome ||
+                              "Não informado"}
+                          </strong>
+                        </div>
+                      )}
 
                       <div className="pet-card-info">
                         <div>

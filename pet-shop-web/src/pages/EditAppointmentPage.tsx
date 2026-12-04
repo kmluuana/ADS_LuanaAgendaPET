@@ -14,6 +14,11 @@ import {
   useParams,
 } from "react-router";
 
+import {
+  ArrowLeft,
+  CalendarClock,
+} from "lucide-react";
+
 import Sidebar from "../components/Sidebar";
 
 import "./DashboardPage.css";
@@ -22,6 +27,11 @@ import "./AppointmentFormPage.css";
 type Pet = {
   id: number;
   nome: string;
+
+  cliente?: {
+    id: number;
+    nome: string;
+  };
 };
 
 type Servico = {
@@ -102,7 +112,10 @@ async function obterMensagemErro(
     const body =
       (await response.json()) as ApiError;
 
-    return body.message || fallback;
+    return (
+      body.message ||
+      fallback
+    );
   } catch {
     return fallback;
   }
@@ -624,8 +637,7 @@ export default function EditAppointmentPage() {
             </h1>
 
             <p>
-              Altere os dados
-              necessários do
+              Altere os dados necessários do
               atendimento.
             </p>
           </div>
@@ -634,7 +646,12 @@ export default function EditAppointmentPage() {
             className="appointment-back-button"
             to="/agendamentos"
           >
-            ← Voltar
+            <ArrowLeft
+              size={16}
+              strokeWidth={2}
+            />
+
+            Voltar
           </Link>
         </header>
 
@@ -648,7 +665,10 @@ export default function EditAppointmentPage() {
           <section className="appointment-form-card">
             <div className="appointment-form-title">
               <div className="appointment-form-icon">
-                E
+                <CalendarClock
+                  size={22}
+                  strokeWidth={2}
+                />
               </div>
 
               <div>
@@ -657,8 +677,8 @@ export default function EditAppointmentPage() {
                 </h2>
 
                 <p>
-                  Atualize as informações
-                  do atendimento.
+                  Atualize as informações do
+                  atendimento.
                 </p>
               </div>
             </div>
@@ -686,8 +706,7 @@ export default function EditAppointmentPage() {
                       <input
                         type="text"
                         value={
-                          agendamento.pet
-                            .nome
+                          agendamento.pet.nome
                         }
                         disabled
                       />
@@ -698,6 +717,21 @@ export default function EditAppointmentPage() {
                         agendamento.
                       </small>
                     </label>
+
+                    {agendamento.pet.cliente && (
+                      <div className="appointment-pet-tutor">
+                        <span>
+                          Tutor
+                        </span>
+
+                        <strong>
+                          {
+                            agendamento.pet
+                              .cliente.nome
+                          }
+                        </strong>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -854,9 +888,8 @@ export default function EditAppointmentPage() {
                       />
 
                       <small>
-                        Entre agora e no
-                        máximo 1 ano no
-                        futuro.
+                        Entre agora e no máximo
+                        1 ano no futuro.
                       </small>
                     </label>
                   </div>
@@ -925,9 +958,8 @@ export default function EditAppointmentPage() {
                 </h3>
 
                 <p>
-                  Apenas agendamentos
-                  com status AGENDADO
-                  podem ser alterados.
+                  Apenas agendamentos com status
+                  AGENDADO podem ser alterados.
                 </p>
               </div>
             )}
@@ -943,9 +975,8 @@ export default function EditAppointmentPage() {
             </h2>
 
             <p>
-              Altere o serviço,
-              profissional ou horário
-              quando necessário.
+              Altere o serviço, profissional ou
+              horário quando necessário.
             </p>
 
             <div className="appointment-info-steps">
@@ -977,9 +1008,8 @@ export default function EditAppointmentPage() {
                   </strong>
 
                   <p>
-                    Apenas profissionais
-                    ativos do serviço
-                    ficam disponíveis.
+                    Apenas profissionais ativos do
+                    serviço ficam disponíveis.
                   </p>
                 </div>
               </div>
@@ -995,9 +1025,8 @@ export default function EditAppointmentPage() {
                   </strong>
 
                   <p>
-                    As regras de conflito
-                    continuam sendo
-                    verificadas.
+                    As regras de conflito continuam
+                    sendo verificadas.
                   </p>
                 </div>
               </div>

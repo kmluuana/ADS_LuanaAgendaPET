@@ -3,7 +3,11 @@ import { db } from "../prisma/db";
 export async function listarAgendamentos() {
   return db.agendamento.findMany({
     include: {
-      pet: true,
+      pet: {
+        include: {
+          cliente: true,
+        },
+      },
       servico: true,
       profissional: true,
     },
@@ -23,7 +27,11 @@ export async function listarAgendamentosPorCliente(
       },
     },
     include: {
-      pet: true,
+      pet: {
+        include: {
+          cliente: true,
+        },
+      },
       servico: true,
       profissional: true,
     },
@@ -41,7 +49,11 @@ export async function obterAgendamentoPorId(
       id,
     },
     include: {
-      pet: true,
+      pet: {
+        include: {
+          cliente: true,
+        },
+      },
       servico: true,
       profissional: true,
     },
@@ -60,10 +72,14 @@ export async function criarAgendamento(
   return db.agendamento.create({
     data: {
       dataHora: dados.dataHora,
-      observacoes: dados.observacoes,
-      petId: dados.petId,
-      servicoId: dados.servicoId,
-      profissionalId: dados.profissionalId,
+      observacoes:
+        dados.observacoes,
+      petId:
+        dados.petId,
+      servicoId:
+        dados.servicoId,
+      profissionalId:
+        dados.profissionalId,
     },
   });
 }
@@ -83,15 +99,23 @@ export async function atualizarAgendamento(
       id,
     },
     data: {
-      dataHora: dados.dataHora,
-      observacoes: dados.observacoes,
-      petId: dados.petId,
-      servicoId: dados.servicoId,
-      profissionalId: dados.profissionalId,
+      dataHora:
+        dados.dataHora,
+      observacoes:
+        dados.observacoes,
+      petId:
+        dados.petId,
+      servicoId:
+        dados.servicoId,
+      profissionalId:
+        dados.profissionalId,
 
-      lembrete24hEnviadoEm: null,
-      lembrete24hProcessandoEm: null,
-      lembrete24hUltimoErro: null,
+      lembrete24hEnviadoEm:
+        null,
+      lembrete24hProcessandoEm:
+        null,
+      lembrete24hUltimoErro:
+        null,
     },
   });
 }
@@ -147,8 +171,10 @@ export async function listarLembretes24hPendentes(
   return db.agendamento.findMany({
     where: {
       status: "AGENDADO",
-      lembrete24hEnviadoEm: null,
-      lembrete24hProcessandoEm: null,
+      lembrete24hEnviadoEm:
+        null,
+      lembrete24hProcessandoEm:
+        null,
 
       dataHora: {
         gte: inicio,
@@ -184,8 +210,10 @@ export async function reservarLembrete24h(
       where: {
         id: agendamentoId,
         status: "AGENDADO",
-        lembrete24hEnviadoEm: null,
-        lembrete24hProcessandoEm: null,
+        lembrete24hEnviadoEm:
+          null,
+        lembrete24hProcessandoEm:
+          null,
       },
 
       data: {
@@ -212,7 +240,8 @@ export async function concluirLembrete24hReservado(
     await db.agendamento.updateMany({
       where: {
         id: agendamentoId,
-        lembrete24hEnviadoEm: null,
+        lembrete24hEnviadoEm:
+          null,
         lembrete24hProcessandoEm:
           processandoEm,
       },
@@ -241,7 +270,8 @@ export async function registrarErroLembrete24hReservado(
     await db.agendamento.updateMany({
       where: {
         id: agendamentoId,
-        lembrete24hEnviadoEm: null,
+        lembrete24hEnviadoEm:
+          null,
         lembrete24hProcessandoEm:
           processandoEm,
       },
@@ -260,7 +290,8 @@ export async function marcarLembrete24hEnviado(
 ) {
   return db.agendamento.update({
     where: {
-      id: agendamentoId,
+      id:
+        agendamentoId,
     },
 
     data: {
@@ -282,7 +313,8 @@ export async function registrarErroLembrete24h(
 ) {
   return db.agendamento.update({
     where: {
-      id: agendamentoId,
+      id:
+        agendamentoId,
     },
 
     data: {

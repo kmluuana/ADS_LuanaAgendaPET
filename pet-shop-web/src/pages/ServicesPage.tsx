@@ -11,6 +11,17 @@ import {
   useNavigate,
 } from "react-router";
 
+import {
+  Bath,
+  CircleCheck,
+  CircleOff,
+  Pencil,
+  Plus,
+  Scissors,
+  Sparkles,
+  X,
+} from "lucide-react";
+
 import Sidebar from "../components/Sidebar";
 
 import "./DashboardPage.css";
@@ -87,6 +98,48 @@ function formatarPreco(
   );
 }
 
+function obterIconeServico(
+  nome: string,
+) {
+  const nomeNormalizado =
+    nome
+      .trim()
+      .toLowerCase();
+
+  if (
+    nomeNormalizado.includes(
+      "banho",
+    )
+  ) {
+    return (
+      <Bath
+        size={20}
+        strokeWidth={2}
+      />
+    );
+  }
+
+  if (
+    nomeNormalizado.includes(
+      "tosa",
+    )
+  ) {
+    return (
+      <Scissors
+        size={20}
+        strokeWidth={2}
+      />
+    );
+  }
+
+  return (
+    <Sparkles
+      size={20}
+      strokeWidth={2}
+    />
+  );
+}
+
 export default function ServicesPage() {
   const navigate =
     useNavigate();
@@ -132,8 +185,10 @@ export default function ServicesPage() {
     setSalvando,
   ] = useState(false);
 
-  const [erro, setErro] =
-    useState("");
+  const [
+    erro,
+    setErro,
+  ] = useState("");
 
   const podeEditar =
     perfil === "ADMINISTRADOR";
@@ -435,6 +490,20 @@ export default function ServicesPage() {
       return;
     }
 
+    const acao =
+      servico.ativo
+        ? "inativar"
+        : "ativar";
+
+    const confirmar =
+      window.confirm(
+        `Deseja realmente ${acao} o serviço ${servico.nome}?`,
+      );
+
+    if (!confirmar) {
+      return;
+    }
+
     setErro("");
 
     try {
@@ -509,7 +578,12 @@ export default function ServicesPage() {
                 abrirNovoServico
               }
             >
-              + Novo serviço
+              <Plus
+                size={18}
+                strokeWidth={2}
+              />
+
+              Novo serviço
             </button>
           )}
         </header>
@@ -545,6 +619,11 @@ export default function ServicesPage() {
                     fecharFormulario
                   }
                 >
+                  <X
+                    size={16}
+                    strokeWidth={2}
+                  />
+
                   Fechar
                 </button>
               </div>
@@ -568,6 +647,7 @@ export default function ServicesPage() {
                       ) =>
                         setFormulario({
                           ...formulario,
+
                           nome:
                             event
                               .target
@@ -593,6 +673,7 @@ export default function ServicesPage() {
                       ) =>
                         setFormulario({
                           ...formulario,
+
                           preco:
                             event
                               .target
@@ -618,6 +699,7 @@ export default function ServicesPage() {
                       ) =>
                         setFormulario({
                           ...formulario,
+
                           duracao:
                             event
                               .target
@@ -640,6 +722,7 @@ export default function ServicesPage() {
                       ) =>
                         setFormulario({
                           ...formulario,
+
                           descricao:
                             event
                               .target
@@ -723,7 +806,9 @@ export default function ServicesPage() {
                   >
                     <div className="service-main-info">
                       <div className="service-avatar">
-                        S
+                        {obterIconeServico(
+                          servico.nome,
+                        )}
                       </div>
 
                       <div>
@@ -780,6 +865,11 @@ export default function ServicesPage() {
                             )
                           }
                         >
+                          <Pencil
+                            size={14}
+                            strokeWidth={2}
+                          />
+
                           Editar
                         </button>
 
@@ -796,6 +886,18 @@ export default function ServicesPage() {
                             )
                           }
                         >
+                          {servico.ativo ? (
+                            <CircleOff
+                              size={14}
+                              strokeWidth={2}
+                            />
+                          ) : (
+                            <CircleCheck
+                              size={14}
+                              strokeWidth={2}
+                            />
+                          )}
+
                           {servico.ativo
                             ? "Inativar"
                             : "Ativar"}

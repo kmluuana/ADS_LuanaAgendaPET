@@ -3,24 +3,35 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 24px;
+
   margin-bottom: 28px;
 }
 
 .services-header h1 {
   margin: 8px 0 6px;
+
   color: #101828;
+
   font-size: 34px;
   letter-spacing: -0.035em;
 }
 
 .services-header p {
   margin: 0;
+
   color: #667085;
+
   font-size: 14px;
 }
 
 .services-new-button {
   min-height: 42px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
   padding: 0 16px;
 
   border: none;
@@ -33,14 +44,22 @@
   font-weight: 700;
 
   cursor: pointer;
+
+  transition:
+    background 0.2s,
+    transform 0.2s,
+    opacity 0.2s;
 }
 
-.services-new-button:hover {
+.services-new-button:hover:not(:disabled) {
   background: #1d4ed8;
+
+  transform: translateY(-1px);
 }
 
 .services-new-button:disabled {
   opacity: 0.55;
+
   cursor: not-allowed;
 }
 
@@ -55,7 +74,12 @@
 
   box-shadow:
     0 8px 28px
-    rgba(16, 24, 40, 0.035);
+    rgba(
+      16,
+      24,
+      40,
+      0.035
+    );
 }
 
 .service-form-card {
@@ -77,6 +101,7 @@
   margin: 6px 0 0;
 
   color: #101828;
+
   font-size: 20px;
 }
 
@@ -84,6 +109,12 @@
 .service-cancel-button,
 .service-edit-button {
   min-height: 38px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
   padding: 0 14px;
 
   border: 1px solid #d0d5dd;
@@ -96,18 +127,36 @@
   font-weight: 600;
 
   cursor: pointer;
+
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
 }
 
 .service-close-button:hover,
 .service-cancel-button:hover,
 .service-edit-button:hover {
+  border-color: #98a2b3;
+
   background: #f9fafb;
+
+  transform: translateY(-1px);
 }
+
+/* =========================
+   FORMULÁRIO
+   ========================= */
 
 .service-form-grid {
   display: grid;
+
   grid-template-columns:
-    repeat(3, minmax(0, 1fr));
+    repeat(
+      3,
+      minmax(0, 1fr)
+    );
+
   gap: 18px;
 }
 
@@ -125,6 +174,7 @@
 .service-form-grid input,
 .service-form-grid textarea {
   width: 100%;
+
   box-sizing: border-box;
 
   border: 1px solid #d0d5dd;
@@ -134,18 +184,31 @@
   background: #ffffff;
 
   outline: none;
+
   font: inherit;
+
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .service-form-grid input {
   height: 44px;
+
   padding: 0 13px;
 }
 
 .service-form-grid textarea {
   min-height: 100px;
+
   padding: 12px 13px;
+
   resize: vertical;
+}
+
+.service-form-grid input:hover,
+.service-form-grid textarea:hover {
+  border-color: #98a2b3;
 }
 
 .service-form-grid input:focus,
@@ -154,7 +217,12 @@
 
   box-shadow:
     0 0 0 3px
-    rgba(37, 99, 235, 0.08);
+    rgba(
+      37,
+      99,
+      235,
+      0.08
+    );
 }
 
 .service-description-field {
@@ -172,6 +240,10 @@
   border-top: 1px solid #eaecf0;
 }
 
+/* =========================
+   CONTADOR
+   ========================= */
+
 .service-count {
   padding: 7px 11px;
 
@@ -183,6 +255,10 @@
   font-size: 11px;
   font-weight: 600;
 }
+
+/* =========================
+   LISTA
+   ========================= */
 
 .services-list {
   display: flex;
@@ -215,6 +291,7 @@
 .service-avatar {
   width: 46px;
   height: 46px;
+
   min-width: 46px;
 
   display: grid;
@@ -224,9 +301,6 @@
 
   color: #2563eb;
   background: #eff6ff;
-
-  font-size: 14px;
-  font-weight: 700;
 }
 
 .service-name-line {
@@ -239,27 +313,55 @@
 
 .service-name-line strong {
   color: #101828;
+
   font-size: 14px;
 }
 
 .service-description {
   display: block;
 
+  max-width: 760px;
+
   color: #667085;
+
   font-size: 12px;
+
+  line-height: 1.5;
 }
 
 .service-meta {
   display: flex;
-  gap: 14px;
+  align-items: center;
+  gap: 8px;
 
-  margin-top: 7px;
+  margin-top: 9px;
+}
+
+.service-meta span {
+  display: inline-flex;
+  align-items: center;
+
+  min-height: 26px;
+
+  padding: 0 9px;
+
+  border-radius: 7px;
 
   color: #475467;
+  background: #f2f4f7;
 
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 10px;
+  font-weight: 650;
 }
+
+.service-meta span:first-child {
+  color: #175cd3;
+  background: #eff8ff;
+}
+
+/* =========================
+   STATUS
+   ========================= */
 
 .service-status {
   padding: 5px 8px;
@@ -282,13 +384,25 @@
   background: #fef3f2;
 }
 
+/* =========================
+   AÇÕES
+   ========================= */
+
 .service-actions {
   display: flex;
   gap: 8px;
+
+  flex-shrink: 0;
 }
 
 .service-status-button {
   min-height: 38px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
   padding: 0 14px;
 
   border: none;
@@ -298,6 +412,10 @@
   font-weight: 600;
 
   cursor: pointer;
+
+  transition:
+    background 0.2s,
+    transform 0.2s;
 }
 
 .service-status-button.danger {
@@ -312,11 +430,19 @@
 
 .service-status-button.danger:hover {
   background: #fee4e2;
+
+  transform: translateY(-1px);
 }
 
 .service-status-button.success:hover {
   background: #d1fadf;
+
+  transform: translateY(-1px);
 }
+
+/* =========================
+   RESPONSIVO
+   ========================= */
 
 @media (max-width: 900px) {
   .service-form-grid {
@@ -334,6 +460,16 @@
   }
 
   .services-new-button {
+    width: 100%;
+  }
+
+  .service-form-header,
+  .services-list-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .service-close-button {
     width: 100%;
   }
 
@@ -356,5 +492,9 @@
 
   .service-form-actions button {
     width: 100%;
+  }
+
+  .service-meta {
+    flex-wrap: wrap;
   }
 }

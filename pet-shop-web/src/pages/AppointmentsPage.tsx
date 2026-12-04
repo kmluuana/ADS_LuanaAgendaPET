@@ -9,6 +9,11 @@ import {
   useNavigate,
 } from "react-router";
 
+import {
+  CalendarDays,
+  CalendarPlus,
+} from "lucide-react";
+
 import Sidebar from "../components/Sidebar";
 
 import "./DashboardPage.css";
@@ -53,6 +58,11 @@ type Appointment = {
   pet: {
     id: number;
     nome: string;
+
+    cliente?: {
+      id: number;
+      nome: string;
+    };
   };
 
   servico: {
@@ -120,6 +130,24 @@ export default function AppointmentsPage() {
 
   const podeExcluir =
     perfil === "ADMINISTRADOR";
+
+  const ehCliente =
+    perfil === "CLIENTE";
+
+  const tituloPagina =
+    ehCliente
+      ? "Meus Agendamentos"
+      : "Agendamentos";
+
+  const descricaoPagina =
+    ehCliente
+      ? "Acompanhe seus serviços agendados, concluídos e cancelados."
+      : "Acompanhe e gerencie os atendimentos agendados, concluídos e cancelados.";
+
+  const descricaoHistorico =
+    ehCliente
+      ? "Visualize todos os seus agendamentos."
+      : "Visualize todos os atendimentos cadastrados.";
 
   async function carregarAgendamentos() {
     try {
@@ -514,13 +542,11 @@ export default function AppointmentsPage() {
             </span>
 
             <h1>
-              Meus Agendamentos
+              {tituloPagina}
             </h1>
 
             <p>
-              Acompanhe seus serviços
-              agendados, concluídos e
-              cancelados.
+              {descricaoPagina}
             </p>
           </div>
 
@@ -528,9 +554,10 @@ export default function AppointmentsPage() {
             to="/agendamentos/novo"
             className="appointments-primary-button"
           >
-            <span>
-              +
-            </span>
+            <CalendarPlus
+              size={18}
+              strokeWidth={2}
+            />
 
             Novo agendamento
           </Link>
@@ -582,8 +609,7 @@ export default function AppointmentsPage() {
               </h2>
 
               <p>
-                Visualize todos os seus
-                agendamentos.
+                {descricaoHistorico}
               </p>
             </div>
 
@@ -661,7 +687,10 @@ export default function AppointmentsPage() {
           0 ? (
             <div className="appointments-empty">
               <div className="appointments-empty-icon">
-                A
+                <CalendarDays
+                  size={24}
+                  strokeWidth={2}
+                />
               </div>
 
               <h3>
@@ -746,6 +775,19 @@ export default function AppointmentsPage() {
                                   .nome
                               }
                             </p>
+
+                            {!ehCliente && (
+                              <p className="appointment-list-tutor">
+                                Tutor:{" "}
+                                <strong>
+                                  {agendamento
+                                    .pet
+                                    .cliente
+                                    ?.nome ||
+                                    "Não informado"}
+                                </strong>
+                              </p>
+                            )}
                           </div>
 
                           <span

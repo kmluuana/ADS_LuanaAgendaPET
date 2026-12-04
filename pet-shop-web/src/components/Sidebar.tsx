@@ -8,6 +8,14 @@ import {
   useNavigate,
 } from "react-router";
 
+import {
+  CalendarDays,
+  LayoutDashboard,
+  PawPrint,
+  Scissors,
+  Users,
+} from "lucide-react";
+
 type PerfilUsuario =
   | "CLIENTE"
   | "ATENDENTE"
@@ -83,20 +91,27 @@ export default function Sidebar() {
   }
 
   const podeAdministrar =
-    perfil === "ATENDENTE" ||
     perfil === "ADMINISTRADOR";
+
+  const tituloPets =
+    perfil === "CLIENTE"
+      ? "Meus Pets"
+      : "Pets";
 
   return (
     <aside className="dashboard-sidebar">
       <div>
         <div className="sidebar-brand">
           <div className="sidebar-logo">
-            AP
+            <PawPrint
+              size={24}
+              strokeWidth={2.2}
+            />
           </div>
 
           <div>
             <strong>
-              Agenda Pet
+              MeuPet
             </strong>
 
             <span>
@@ -119,7 +134,10 @@ export default function Sidebar() {
             }
           >
             <span className="nav-icon">
-              D
+              <LayoutDashboard
+                size={18}
+                strokeWidth={2}
+              />
             </span>
 
             Dashboard
@@ -138,10 +156,13 @@ export default function Sidebar() {
             }
           >
             <span className="nav-icon">
-              P
+              <PawPrint
+                size={18}
+                strokeWidth={2}
+              />
             </span>
 
-            Meus Pets
+            {tituloPets}
           </NavLink>
 
           <NavLink
@@ -157,7 +178,10 @@ export default function Sidebar() {
             }
           >
             <span className="nav-icon">
-              A
+              <CalendarDays
+                size={18}
+                strokeWidth={2}
+              />
             </span>
 
             Agendamentos
@@ -182,7 +206,10 @@ export default function Sidebar() {
                 }
               >
                 <span className="nav-icon">
-                  F
+                  <Users
+                    size={18}
+                    strokeWidth={2}
+                  />
                 </span>
 
                 Profissionais
@@ -201,7 +228,10 @@ export default function Sidebar() {
                 }
               >
                 <span className="nav-icon">
-                  S
+                  <Scissors
+                    size={18}
+                    strokeWidth={2}
+                  />
                 </span>
 
                 Serviços

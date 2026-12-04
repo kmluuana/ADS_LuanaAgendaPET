@@ -13,10 +13,36 @@ import {
   useNavigate,
 } from "react-router";
 
+import {
+  ArrowLeft,
+  CalendarPlus,
+} from "lucide-react";
+
 import Sidebar from "../components/Sidebar";
 
 import "./DashboardPage.css";
 import "./AppointmentFormPage.css";
+
+type PerfilUsuario =
+  | "CLIENTE"
+  | "ATENDENTE"
+  | "ADMINISTRADOR";
+
+type Usuario = {
+  id: number;
+  nome: string;
+  email: string;
+  perfil: PerfilUsuario;
+};
+
+type AuthResponse =
+  | Usuario
+  | {
+      usuario: Usuario;
+    }
+  | {
+      user: Usuario;
+    };
 
 type Pet = {
   id: number;
@@ -47,6 +73,20 @@ type ApiError = {
   message?: string;
 };
 
+function extrairUsuario(
+  data: AuthResponse,
+): Usuario {
+  if ("usuario" in data) {
+    return data.usuario;
+  }
+
+  if ("user" in data) {
+    return data.user;
+  }
+
+  return data;
+}
+
 function formatarDataHoraLocal(
   data: Date,
 ) {
@@ -69,7 +109,8 @@ function obterDataHoraMinima() {
 }
 
 function obterDataHoraMaxima() {
-  const limite = new Date();
+  const limite =
+    new Date();
 
   limite.setFullYear(
     limite.getFullYear() + 1,
@@ -88,7 +129,10 @@ async function obterMensagemErro(
     const body =
       (await response.json()) as ApiError;
 
-    return body.message || fallback;
+    return (
+      body.message ||
+      fallback
+    );
   } catch {
     return fallback;
   }
@@ -98,49 +142,90 @@ export default function NewAppointmentPage() {
   const navigate =
     useNavigate();
 
-  const [pets, setPets] =
-    useState<Pet[]>([]);
+  const [
+    perfil,
+    setPerfil,
+  ] = useState<PerfilUsuario | null>(
+    null,
+  );
 
-  const [servicos, setServicos] =
-    useState<Servico[]>([]);
+  const [
+    pets,
+    setPets,
+  ] = useState<Pet[]>([]);
+
+  const [
+    servicos,
+    setServicos,
+  ] = useState<Servico[]>([]);
 
   const [
     profissionais,
     setProfissionais,
   ] = useState<Profissional[]>([]);
 
-  const [petId, setPetId] =
-    useState("");
+  const [
+    petId,
+    setPetId,
+  ] = useState("");
 
-  const [servicoId, setServicoId] =
-    useState("");
+  const [
+    servicoId,
+    setServicoId,
+  ] = useState("");
 
   const [
     profissionalId,
     setProfissionalId,
   ] = useState("");
 
-  const [dataHora, setDataHora] =
-    useState("");
+  const [
+    dataHora,
+    setDataHora,
+  ] = useState("");
 
   const [
     observacoes,
     setObservacoes,
   ] = useState("");
 
-  const [carregando, setCarregando] =
-    useState(true);
+  const [
+    carregando,
+    setCarregando,
+  ] = useState(true);
 
   const [
     carregandoProfissionais,
     setCarregandoProfissionais,
   ] = useState(false);
 
-  const [salvando, setSalvando] =
-    useState(false);
+  const [
+    salvando,
+    setSalvando,
+  ] = useState(false);
 
-  const [erro, setErro] =
-    useState("");
+  const [
+    erro,
+    setErro,
+  ] = useState("");
+
+  const ehCliente =
+    perfil === "CLIENTE";
+
+  const descricaoPagina =
+    ehCliente
+      ? "Escolha seu pet, serviço, profissional e horário."
+      : "Selecione o pet, serviço, profissional e horário do atendimento.";
+
+  const descricaoPets =
+    ehCliente
+      ? "Apenas seus pets ativos ficam disponíveis."
+      : "Selecione um pet ativo cadastrado no sistema.";
+
+  const descricaoSemPets =
+    ehCliente
+      ? "Você precisa cadastrar um pet ativo antes de realizar um agendamento."
+      : "Nenhum pet ativo está disponível para realizar um agendamento.";
 
   const dataHoraMinima =
     useMemo(
@@ -163,9 +248,18 @@ export default function NewAppointmentPage() {
 
       try {
         const [
+          authResponse,
           petsResponse,
           servicosResponse,
         ] = await Promise.all([
+          fetch(
+            "/api/auth/me",
+            {
+              credentials:
+                "include",
+            },
+          ),
+
           fetch(
             "/api/pets",
             {
@@ -182,6 +276,26 @@ export default function NewAppointmentPage() {
             },
           ),
         ]);
+
+        if (
+          authResponse.status ===
+          401
+        ) {
+          navigate(
+            "/login",
+          );
+
+          return;
+        }
+
+        if (!authResponse.ok) {
+          throw new Error(
+            await obterMensagemErro(
+              authResponse,
+              "Não foi possível carregar o usuário",
+            ),
+          );
+        }
 
         if (!petsResponse.ok) {
           throw new Error(
@@ -201,11 +315,19 @@ export default function NewAppointmentPage() {
           );
         }
 
+        const authData =
+          (await authResponse.json()) as AuthResponse;
+
         const petsData =
           (await petsResponse.json()) as Pet[];
 
         const servicosData =
           (await servicosResponse.json()) as Servico[];
+
+        const usuario =
+          extrairUsuario(
+            authData,
+          );
 
         const petsAtivos =
           petsData.filter(
@@ -219,6 +341,10 @@ export default function NewAppointmentPage() {
               servico.ativo,
           );
 
+        setPerfil(
+          usuario.perfil,
+        );
+
         setPets(
           petsAtivos,
         );
@@ -228,7 +354,8 @@ export default function NewAppointmentPage() {
         );
 
         if (
-          petsAtivos.length === 1
+          petsAtivos.length ===
+          1
         ) {
           setPetId(
             String(
@@ -315,7 +442,8 @@ export default function NewAppointmentPage() {
         );
 
         if (
-          ativos.length === 1
+          ativos.length ===
+          1
         ) {
           setProfissionalId(
             String(
@@ -366,7 +494,9 @@ export default function NewAppointmentPage() {
     }
 
     const dataSelecionada =
-      new Date(dataHora);
+      new Date(
+        dataHora,
+      );
 
     if (
       Number.isNaN(
@@ -413,7 +543,9 @@ export default function NewAppointmentPage() {
       return;
     }
 
-    setSalvando(true);
+    setSalvando(
+      true,
+    );
 
     try {
       const response =
@@ -433,7 +565,9 @@ export default function NewAppointmentPage() {
             body:
               JSON.stringify({
                 petId:
-                  Number(petId),
+                  Number(
+                    petId,
+                  ),
 
                 servicoId:
                   Number(
@@ -481,7 +615,9 @@ export default function NewAppointmentPage() {
         );
       }
     } finally {
-      setSalvando(false);
+      setSalvando(
+        false,
+      );
     }
   }
 
@@ -523,10 +659,7 @@ export default function NewAppointmentPage() {
             </h1>
 
             <p>
-              Escolha o pet,
-              serviço,
-              profissional e
-              horário.
+              {descricaoPagina}
             </p>
           </div>
 
@@ -534,7 +667,12 @@ export default function NewAppointmentPage() {
             className="appointment-back-button"
             to="/agendamentos"
           >
-            ← Voltar
+            <ArrowLeft
+              size={16}
+              strokeWidth={2}
+            />
+
+            Voltar
           </Link>
         </header>
 
@@ -548,20 +686,20 @@ export default function NewAppointmentPage() {
           <section className="appointment-form-card">
             <div className="appointment-form-title">
               <div className="appointment-form-icon">
-                +
+                <CalendarPlus
+                  size={22}
+                  strokeWidth={2}
+                />
               </div>
 
               <div>
                 <h2>
-                  Dados do
-                  agendamento
+                  Dados do agendamento
                 </h2>
 
                 <p>
-                  Preencha as
-                  informações para
-                  reservar o
-                  atendimento.
+                  Preencha as informações para
+                  reservar o atendimento.
                 </p>
               </div>
             </div>
@@ -569,16 +707,11 @@ export default function NewAppointmentPage() {
             {pets.length === 0 ? (
               <div className="empty-state">
                 <h3>
-                  Nenhum pet
-                  disponível
+                  Nenhum pet disponível
                 </h3>
 
                 <p>
-                  Você precisa
-                  cadastrar um pet
-                  ativo antes de
-                  realizar um
-                  agendamento.
+                  {descricaoSemPets}
                 </p>
 
                 <Link
@@ -601,8 +734,7 @@ export default function NewAppointmentPage() {
 
                   <div className="appointment-section-content">
                     <h3>
-                      Quem será
-                      atendido?
+                      Quem será atendido?
                     </h3>
 
                     <label>
@@ -821,10 +953,8 @@ export default function NewAppointmentPage() {
                       />
 
                       <small>
-                        Entre agora
-                        e no máximo
-                        1 ano no
-                        futuro.
+                        Entre agora e no máximo
+                        1 ano no futuro.
                       </small>
                     </label>
                   </div>
@@ -837,8 +967,7 @@ export default function NewAppointmentPage() {
 
                   <div className="appointment-section-content">
                     <h3>
-                      Alguma
-                      observação?
+                      Alguma observação?
                     </h3>
 
                     <label>
@@ -901,10 +1030,8 @@ export default function NewAppointmentPage() {
             </h2>
 
             <p>
-              Escolha as
-              informações do
-              atendimento e
-              confirme o horário.
+              Escolha as informações do
+              atendimento e confirme o horário.
             </p>
 
             <div className="appointment-info-steps">
@@ -919,10 +1046,7 @@ export default function NewAppointmentPage() {
                   </strong>
 
                   <p>
-                    Apenas seus
-                    pets ativos
-                    ficam
-                    disponíveis.
+                    {descricaoPets}
                   </p>
                 </div>
               </div>
@@ -934,15 +1058,12 @@ export default function NewAppointmentPage() {
 
                 <div>
                   <strong>
-                    Serviço e
-                    profissional
+                    Serviço e profissional
                   </strong>
 
                   <p>
-                    O profissional
-                    precisa
-                    realizar o
-                    serviço
+                    O profissional precisa
+                    realizar o serviço
                     selecionado.
                   </p>
                 </div>
@@ -959,11 +1080,8 @@ export default function NewAppointmentPage() {
                   </strong>
 
                   <p>
-                    O sistema
-                    verifica
-                    conflitos
-                    antes de
-                    confirmar.
+                    O sistema verifica conflitos
+                    antes de confirmar.
                   </p>
                 </div>
               </div>
